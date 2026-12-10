@@ -65,7 +65,7 @@ func (t remoteTransfer) summary(now time.Time) TransferSummary {
 		VIN: t.VIN, Message: t.Message, RequesterName: t.RequesterName, Status: t.Status, VehicleID: t.VehicleID,
 		VehicleLabel: t.VehicleLabel, Scope: t.Scope, BundleExpiresAt: t.BundleExpiresAt,
 		BundleExpired: t.Status == "approved" && t.BundleExpiresAt != nil && !now.Before(*t.BundleExpiresAt),
-		CreatedAt: t.CreatedAt, DecidedAt: t.DecidedAt, DecisionDelivered: t.DecisionDelivered, SeededAt: t.SeededAt}
+		CreatedAt:     t.CreatedAt, DecidedAt: t.DecidedAt, DecisionDelivered: t.DecisionDelivered, SeededAt: t.SeededAt}
 }
 
 // transferFriendly is friendly for transfer calls: the vehicles service
