@@ -1,3 +1,167 @@
+export namespace desktop {
+	
+	export class AccountStatus {
+	    signedIn: boolean;
+	    server: string;
+	    username: string;
+	    garageId: string;
+	    garageName: string;
+	    role: string;
+	    rights: string[];
+	    hasRelay: boolean;
+	    vehicleId: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new AccountStatus(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.signedIn = source["signedIn"];
+	        this.server = source["server"];
+	        this.username = source["username"];
+	        this.garageId = source["garageId"];
+	        this.garageName = source["garageName"];
+	        this.role = source["role"];
+	        this.rights = source["rights"];
+	        this.hasRelay = source["hasRelay"];
+	        this.vehicleId = source["vehicleId"];
+	    }
+	}
+	export class GarageChoice {
+	    garageId: string;
+	    role: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new GarageChoice(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.garageId = source["garageId"];
+	        this.role = source["role"];
+	    }
+	}
+	export class IterationSummary {
+	    number: number;
+	    kind: string;
+	    checksumSummary: string;
+	    warnings: string[];
+	
+	    static createFrom(source: any = {}) {
+	        return new IterationSummary(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.number = source["number"];
+	        this.kind = source["kind"];
+	        this.checksumSummary = source["checksumSummary"];
+	        this.warnings = source["warnings"];
+	    }
+	}
+	export class SignInResult {
+	    status: AccountStatus;
+	    choices: GarageChoice[];
+	
+	    static createFrom(source: any = {}) {
+	        return new SignInResult(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.status = this.convertValues(source["status"], AccountStatus);
+	        this.choices = this.convertValues(source["choices"], GarageChoice);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class VehicleSummary {
+	    id: string;
+	    label: string;
+	    make: string;
+	    model: string;
+	    year?: number;
+	    vin: string;
+	    engine: string;
+	    installedSoftware: string;
+	    ecuFamily: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new VehicleSummary(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.label = source["label"];
+	        this.make = source["make"];
+	        this.model = source["model"];
+	        this.year = source["year"];
+	        this.vin = source["vin"];
+	        this.engine = source["engine"];
+	        this.installedSoftware = source["installedSoftware"];
+	        this.ecuFamily = source["ecuFamily"];
+	    }
+	}
+
+}
+
+export namespace main {
+	
+	export class SaveIterationOutcome {
+	    save: types.SaveOutcome;
+	    iteration?: desktop.IterationSummary;
+	    iterationError?: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new SaveIterationOutcome(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.save = this.convertValues(source["save"], types.SaveOutcome);
+	        this.iteration = this.convertValues(source["iteration"], desktop.IterationSummary);
+	        this.iterationError = source["iterationError"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+
+}
+
 export namespace types {
 	
 	export class AxisBinding {

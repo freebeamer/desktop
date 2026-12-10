@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { GarageStore } from './garage-store';
+import { AccountStore } from '../account/account-store';
 
 @Component({
   selector: 'app-garage-panel',
@@ -11,10 +12,24 @@ import { GarageStore } from './garage-store';
 })
 export class GaragePanel {
   readonly store = inject(GarageStore);
+  readonly account = inject(AccountStore);
   // Tracked as a signal because this component is OnPush: an <input>
   // keystroke alone never re-runs change detection, so a [disabled]
   // expression reading the input's raw .value would go stale.
   readonly pairingNameValue = signal('');
+
+  signIn(server: HTMLInputElement, username: HTMLInputElement, password: HTMLInputElement): void {
+    const secret = password.value;
+    password.value = '';
+    void this.store.signIn(server.value, username.value, secret);
+  }
+
+  /** Mints a pairing link with the signed-in account (needs devices.pair). */
+  async createAccountPairingLink(name: HTMLInputElement): Promise<void> {
+    await this.store.live.createAccountPairingLink(() =>
+      this.account.createPairingLink(name.value.trim()),
+    );
+  }
 
   save(url: HTMLInputElement, token: HTMLInputElement): void {
     const secret = token.value;

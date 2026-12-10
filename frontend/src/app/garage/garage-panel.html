@@ -8,55 +8,197 @@
     >
       Garage settings
     </button>
-    <span>{{ store.url() || 'Set up your garage network' }}</span>
+    @if (account.status()?.signedIn) {
+      <span
+        >{{ account.status()?.username }} · {{ account.status()?.garageName || 'Garage' }}
+        @if (account.vehicle(); as vehicle) {
+          · <strong>{{ vehicle.label }}</strong>
+        }
+      </span>
+    } @else {
+      <span>{{ store.url() || 'Sign in to your garage' }}</span>
+    }
     <span role="status">{{ store.busy() ? 'Connecting' : store.live.status().state }}</span>
   </div>
   @if (store.open()) {
-    <form (submit)="$event.preventDefault(); save(url, token)">
-      <label
-        >Garage API URL<input
-          #url
-          type="url"
-          required
-          [value]="store.url()"
-          [disabled]="store.busy()"
-          placeholder="https://garage.example.com"
-      /></label>
-      <label
-        >API token<input
-          #token
-          type="password"
-          required
-          autocomplete="off"
-          [disabled]="store.busy()"
-      /></label>
-      <button
-        class="button button--primary"
-        type="submit"
-        [disabled]="store.busy() || store.live.busy()"
+    @if (account.status()?.signedIn) {
+      <div class="account">
+        <p>
+          Signed in as <strong>{{ account.status()?.username }}</strong> ({{
+            account.status()?.role
+          }}) at {{ account.status()?.server }}.
+          @if (!account.status()?.hasRelay) {
+            This garage server has no relay, so live data isn't connected.
+          }
+        </p>
+        <button type="button" class="button" [disabled]="store.busy()" (click)="store.signOut()">
+          Sign out
+        </button>
+      </div>
+      <div class="vehicles" aria-label="Vehicle">
+        @if (account.vehicle(); as vehicle) {
+          <p>
+            Working on <strong>{{ vehicle.label }}</strong>
+            @if (vehicle.year) {
+              ({{ vehicle.year }})
+            }
+            · {{ vehicle.ecuFamily }} {{ vehicle.installedSoftware }}
+            @if (vehicle.vin) {
+              · VIN {{ vehicle.vin }}
+            }
+            . Save As also stores the result as this vehicle's next map iteration.
+          </p>
+          <button type="button" class="button" (click)="account.select(null)">
+            Change vehicle
+          </button>
+        } @else {
+          <label
+            >Vehicle<input
+              #vehicleQuery
+              type="search"
+              placeholder="Search by name, make, model or VIN"
+              (input)="account.search(vehicleQuery.value)"
+              (focus)="account.vehicles().length || account.search(vehicleQuery.value)"
+          /></label>
+          <ul class="vehicle-list">
+            @for (vehicle of account.vehicles(); track vehicle.id) {
+              <li>
+                <button type="button" class="button" (click)="account.select(vehicle)">
+                  {{ vehicle.label }}
+                  @if (vehicle.year) {
+                    ({{ vehicle.year }})
+                  }
+                  · {{ vehicle.ecuFamily }}
+                  @if (vehicle.vin) {
+                    · {{ vehicle.vin }}
+                  }
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+      @if (account.canPair()) {
+        <form (submit)="$event.preventDefault(); createAccountPairingLink(accountPairingName)">
+          <label
+            >Pairing link name<input
+              #accountPairingName
+              type="text"
+              placeholder="Bay 3 - N55"
+              [disabled]="store.live.busy()"
+              (input)="pairingNameValue.set(accountPairingName.value)"
+          /></label>
+          <button
+            type="submit"
+            class="button"
+            [disabled]="store.live.busy() || !pairingNameValue()"
+          >
+            Create pairing link
+          </button>
+        </form>
+      }
+    } @else if (account.pendingChoice(); as pending) {
+      <div class="garage-choice" role="group" aria-label="Choose a garage">
+        <p>Your account belongs to several garages. Which one are you working in?</p>
+        @for (choice of pending.choices; track choice.garageId) {
+          <button
+            type="button"
+            class="button"
+            [disabled]="store.busy()"
+            (click)="store.chooseGarage(choice.garageId)"
+          >
+            {{ choice.garageId }} ({{ choice.role }})
+          </button>
+        }
+        <button type="button" class="button" (click)="account.cancelChoice()">Cancel</button>
+      </div>
+    } @else {
+      <form
+        (submit)="$event.preventDefault(); signIn(server, username, password)"
+        aria-label="Sign in"
       >
-        Save and connect
-      </button>
-      <label
-        >Pairing link name<input
-          #pairingName
-          type="text"
-          placeholder="Bay 3 - N55"
+        <label
+          >Garage server<input
+            #server
+            type="text"
+            required
+            [value]="store.url()"
+            [disabled]="store.busy()"
+            placeholder="shop.example.com"
+        /></label>
+        <label
+          >Username<input
+            #username
+            type="text"
+            required
+            autocomplete="username"
+            [disabled]="store.busy()"
+        /></label>
+        <label
+          >Password<input
+            #password
+            type="password"
+            required
+            autocomplete="current-password"
+            [disabled]="store.busy()"
+        /></label>
+        <button
+          class="button button--primary"
+          type="submit"
           [disabled]="store.busy() || store.live.busy()"
-          (input)="pairingNameValue.set(pairingName.value)"
-      /></label>
-      <button
-        type="button"
-        class="button"
-        [disabled]="store.busy() || store.live.busy() || !pairingNameValue()"
-        (click)="createPairingLink(url, token, pairingName)"
-      >
-        Create pairing link
-      </button>
-      <p>
-        Saved on this computer. FreeBeamer connects to your garage automatically when it starts.
-      </p>
-    </form>
+        >
+          Sign in
+        </button>
+      </form>
+      <details>
+        <summary>Connect to a relay with its admin token instead</summary>
+        <form (submit)="$event.preventDefault(); save(url, token)">
+          <label
+            >Garage API URL<input
+              #url
+              type="url"
+              required
+              [value]="store.url()"
+              [disabled]="store.busy()"
+              placeholder="https://garage.example.com"
+          /></label>
+          <label
+            >API token<input
+              #token
+              type="password"
+              required
+              autocomplete="off"
+              [disabled]="store.busy()"
+          /></label>
+          <button
+            class="button button--primary"
+            type="submit"
+            [disabled]="store.busy() || store.live.busy()"
+          >
+            Save and connect
+          </button>
+          <label
+            >Pairing link name<input
+              #pairingName
+              type="text"
+              placeholder="Bay 3 - N55"
+              [disabled]="store.busy() || store.live.busy()"
+              (input)="pairingNameValue.set(pairingName.value)"
+          /></label>
+          <button
+            type="button"
+            class="button"
+            [disabled]="store.busy() || store.live.busy() || !pairingNameValue()"
+            (click)="createPairingLink(url, token, pairingName)"
+          >
+            Create pairing link
+          </button>
+          <p>
+            Saved on this computer. FreeBeamer connects to your garage automatically when it starts.
+          </p>
+        </form>
+      </details>
+    }
   }
   @if (store.live.pairingLink(); as link) {
     <div class="pairing-link" role="status">
@@ -84,6 +226,9 @@
   }
   @if (store.live.error()) {
     <p class="error" role="alert">{{ store.live.error() }}</p>
+  }
+  @if (account.error()) {
+    <p class="error" role="alert">{{ account.error() }}</p>
   }
   @if (store.error()) {
     <p class="error" role="alert">{{ store.error() }}</p>

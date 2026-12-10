@@ -118,3 +118,14 @@ func suggestedSaveName(binPath string) string {
 	}
 	return stem + "-corrected" + ext
 }
+
+// DefinitionPath is the open workspace's definition file (.xdf or
+// .mapdef), for storing it next to a saved BIN.
+func (s *Service) DefinitionPath() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.workspace == nil {
+		return ""
+	}
+	return s.workspace.xdfPath
+}

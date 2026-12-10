@@ -136,6 +136,22 @@ export class LiveStore implements OnDestroy {
     }
   }
 
+  /** Like createPairingLink, through the signed-in account instead of an admin token. */
+  async createAccountPairingLink(create: () => Promise<types.LivePairingLink>): Promise<void> {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.error.set('');
+    this.pairingLink.set(null);
+    try {
+      this.pairingLink.set(await create());
+    } catch (error) {
+      const text = error instanceof Error ? error.message : typeof error === 'string' ? error : '';
+      this.error.set(text || 'Could not create a pairing link.');
+    } finally {
+      this.finish();
+    }
+  }
+
   async connect(url: string, token: string, client: string): Promise<void> {
     if (this.busy()) return;
     this.busy.set(true);

@@ -15,6 +15,29 @@ Wails hosts the Angular calibration workspace and live-data viewer. The UI provi
 
 Install the Go version in `go.mod`, Node.js 24, and Wails v2.15.0. On Linux, install the Wails GTK3/WebKitGTK development prerequisites; `webkit2_41` is for WebKitGTK 4.1. See the [official Wails prerequisites](https://wails.io/docs/gettingstarted/installation).
 
+## Garage sign-in
+
+Open **Garage settings** and sign in with your garage server's address,
+username and password. The app reads the server's `/.well-known/freebeamer`
+to find its services, signs in at auth and gets a 15-minute garage access
+token from accounts, renewed automatically.
+
+- **Session storage:** the session (never the password) is kept in
+  `freebeamer/account.json` in your user config directory, readable only by
+  you. Sign out ends it.
+- **Live data:** when the server has a relay, the live view connects with
+  your access token. Creating pairing links needs the `devices.pair` right.
+- **Vehicles:** pick the vehicle you're working on. Save As then also stores
+  the verified BIN and the workspace's definition file as that vehicle's next
+  map iteration, with optional notes. The local file is saved even if storing
+  the iteration fails.
+- **Admin token:** connecting to a relay with its admin token is still
+  available under the sign-in form.
+
+`FREEBEAMER_DESKTOP_E2E_SERVER` (with `…_USERNAME`, `…_PASSWORD`, and
+optionally `…_BIN` and `…_DEFINITION`) runs
+`TestAccountAgainstRealServer` against a running server.
+
 ## Development
 
 ```sh

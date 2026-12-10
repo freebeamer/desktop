@@ -1,6 +1,7 @@
 package desktop
 
 import (
+	"context"
 	"encoding/json"
 	"github.com/freebeamer/core/pkg/telemetry"
 	"os"
@@ -42,7 +43,8 @@ func TestGaragePersistsAndRestoresConnection(t *testing.T) {
 	live.mu.Lock()
 	scope := live.scope
 	live.mu.Unlock()
-	if scope.relayURL != settings.URL || scope.adminToken != "private-token" || scope.clientID != "" {
+	token, _ := scope.credential(context.Background())
+	if scope.relayURL != settings.URL || token != "private-token" || scope.clientID != "" {
 		t.Fatal("garage scope was not restored")
 	}
 }

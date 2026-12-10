@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { App } from './app';
 import { GarageGateway, GarageStore } from './garage/garage-store';
+import { AccountGateway } from './account/account-store';
 import { LiveGateway } from './live-data/live-gateway';
 import { DesktopGateway } from './core/desktop-gateway';
 import { EditHistoryStore } from './workspace/edit-history-store';
@@ -166,6 +167,7 @@ async function renderWith(gateway: FakeGateway) {
     imports: [App],
     providers: [
       { provide: GarageGateway, useValue: { restore: async () => ({ url: 'https://garage.example', configured: true }) } },
+      { provide: AccountGateway, useValue: { restore: async () => ({ signedIn: false }) } },
       { provide: LiveGateway, useValue: {
         onStatus: () => () => {}, onBatch: () => () => {},
         status: async () => ({ generation: 1, state: 'connecting', retryable: false, catchingUp: true }),
@@ -177,6 +179,9 @@ async function renderWith(gateway: FakeGateway) {
   const fixture = TestBed.createComponent(App);
   fixture.detectChanges();
   await fixture.whenStable();
+  // Startup checks for a saved sign-in before the saved relay connection;
+  // let that promise chain settle (zoneless: whenStable doesn't track it).
+  await new Promise((resolve) => setTimeout(resolve, 0));
   fixture.detectChanges();
   return fixture;
 }

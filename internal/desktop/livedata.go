@@ -34,7 +34,7 @@ type sampleKey struct {
 
 type liveScope struct {
 	relayURL        string
-	adminToken      string
+	credential      Credential
 	clientID        string
 	selectedDevice  string
 	selectedSession string
@@ -104,6 +104,20 @@ func (l *LiveData) Status() types.LiveConnectionStatus {
 // reconnect) proceeds in the background, observable via "live:status"
 // events — Connect does not block on the network.
 func (l *LiveData) Connect(relayURL, adminToken, clientID string) error {
+	return l.ConnectWith(relayURL, StaticCredential(adminToken), clientID)
+}
+
+// Credential returns the bearer token for a relay request: the admin
+// token, or a fresh account access token. It's asked again for every
+// (re)connect, since account tokens expire.
+type Credential func(ctx context.Context) (string, error)
+
+func StaticCredential(token string) Credential {
+	return func(context.Context) (string, error) { return token, nil }
+}
+
+// ConnectWith is Connect with a credential that may change over time.
+func (l *LiveData) ConnectWith(relayURL string, credential Credential, clientID string) error {
 	if _, err := relayBaseURL(relayURL); err != nil {
 		return err
 	}
@@ -117,7 +131,7 @@ func (l *LiveData) Connect(relayURL, adminToken, clientID string) error {
 	l.generation++
 	l.connectionGeneration++
 	generation := l.connectionGeneration
-	l.scope = liveScope{relayURL: relayURL, adminToken: adminToken, clientID: clientID}
+	l.scope = liveScope{relayURL: relayURL, credential: credential, clientID: clientID}
 	l.sources = map[sourceKey]struct{}{}
 	l.sessions = map[sourceKey]types.BindingSession{}
 	l.seen = nil
@@ -210,13 +224,25 @@ func (l *LiveData) run(ctx context.Context, done chan struct{}, generation uint6
 		scope := l.scope
 		l.mu.Unlock()
 
-		conn, err := dialLive(ctx, scope.relayURL, scope.adminToken, scope.clientID)
+		token, err := scope.credential(ctx)
+		if errors.Is(err, ErrSignedOut) || errors.Is(err, ErrSessionExpired) {
+			l.setStatus(types.LiveConnectionStatus{State: "error", Message: err.Error(), Retryable: false})
+			return
+		}
+		var conn *websocket.Conn
+		if err == nil {
+			conn, err = dialLive(ctx, scope.relayURL, token, scope.clientID)
+		}
 		if err != nil {
 			if ctx.Err() != nil || !l.stillCurrent(generation) {
 				return
 			}
 			if errors.Is(err, errInvalidAdminToken) {
 				l.setStatus(types.LiveConnectionStatus{State: "error", Message: "invalid admin token", Retryable: false})
+				return
+			}
+			if errors.Is(err, errRelayForbidden) {
+				l.setStatus(types.LiveConnectionStatus{State: "error", Message: "your account may not use this relay", Retryable: false})
 				return
 			}
 			until := time.Now().Add(backoff)
@@ -453,5 +479,9 @@ func (l *LiveData) Catalog(ctx context.Context) (types.LiveCatalog, error) {
 	if !connected {
 		return types.LiveCatalog{}, errors.New("relay: not connected")
 	}
-	return getCatalog(ctx, scope.relayURL, scope.adminToken)
+	token, err := scope.credential(ctx)
+	if err != nil {
+		return types.LiveCatalog{}, err
+	}
+	return getCatalog(ctx, scope.relayURL, token)
 }
