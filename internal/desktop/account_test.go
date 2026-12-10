@@ -33,6 +33,7 @@ type fakeServer struct {
 	sessionGone bool
 	uploads     []map[string]string // form field -> file name or value
 	uploadBytes map[string][]byte
+	transfers   []string // "METHOD path body" of transfer calls
 }
 
 func newFakeServer(t *testing.T) *fakeServer {
@@ -139,6 +140,49 @@ func newFakeServer(t *testing.T) *fakeServer {
 			return
 		}
 		json200(w, car)
+	})
+	transfer := map[string]any{"id": "t1", "direction": "out", "peer_server_url": "https://munich.example", "peer_garage_name": "Munich Motors",
+		"vin": "WBA3A5C50CF256651", "status": "approved", "bundle_expires_at": time.Now().Add(-time.Hour), "created_at": time.Now().Add(-48 * time.Hour)}
+	record := func(r *http.Request) string {
+		body, _ := io.ReadAll(r.Body)
+		f.mu.Lock()
+		f.transfers = append(f.transfers, strings.TrimSpace(r.Method+" "+r.URL.RequestURI()+" "+string(body)))
+		f.mu.Unlock()
+		return string(body)
+	}
+	mux.HandleFunc("/vehicles/v1/transfers", func(w http.ResponseWriter, r *http.Request) {
+		if !authorized(w, r) {
+			return
+		}
+		body := record(r)
+		if r.Method == http.MethodGet {
+			json200(w, map[string]any{"transfers": []any{transfer}})
+			return
+		}
+		if strings.Contains(body, "closed.example") {
+			fail(w, 409, "transfers_disabled", map[string]any{"message": "vehicles: that garage doesn't accept transfer requests"})
+			return
+		}
+		if strings.Contains(body, "down.example") {
+			fail(w, 502, "peer_unreachable", map[string]any{"message": "could not reach the other garage's server"})
+			return
+		}
+		w.WriteHeader(201)
+		json200(w, map[string]any{"id": "t2", "direction": "out", "status": "sent", "peer_garage_name": "Varna Tuning", "created_at": time.Now()})
+	})
+	mux.HandleFunc("POST /vehicles/v1/transfers/{id}/{action}", func(w http.ResponseWriter, r *http.Request) {
+		if authorized(w, r) {
+			record(r)
+			json200(w, map[string]any{"id": r.PathValue("id"), "direction": "in", "status": map[string]string{"approve": "approved", "decline": "declined"}[r.PathValue("action")],
+				"decision_delivered": true, "created_at": time.Now()})
+		}
+	})
+	mux.HandleFunc("POST /vehicles/v1/vehicles/seed", func(w http.ResponseWriter, r *http.Request) {
+		if authorized(w, r) {
+			record(r)
+			w.WriteHeader(201)
+			json200(w, car)
+		}
 	})
 	mux.HandleFunc("POST /vehicles/v1/vehicles/{id}/iterations", func(w http.ResponseWriter, r *http.Request) {
 		if !authorized(w, r) {
@@ -353,5 +397,64 @@ func TestAccountVehiclesAndIteration(t *testing.T) {
 	a.SelectVehicle("11111111-1111-1111-1111-111111111111")
 	if v, err := a.SelectedVehicle(ctx); err != nil || v != nil || a.Status().VehicleID != "" {
 		t.Fatalf("vanished vehicle: %+v %v", v, err)
+	}
+}
+
+func TestAccountTransfers(t *testing.T) {
+	f := newFakeServer(t)
+	a := testAccount(t, t.TempDir())
+	ctx := context.Background()
+	if _, err := a.Transfers(ctx, "out"); err != ErrSignedOut {
+		t.Fatalf("signed out: %v", err)
+	}
+	if _, err := a.SignIn(ctx, f.URL, "otto", "a-long-password-1", ""); err != nil {
+		t.Fatal(err)
+	}
+	list, err := a.Transfers(ctx, "out")
+	if err != nil || len(list) != 1 || list[0].PeerGarageName != "Munich Motors" || !list[0].BundleExpired {
+		t.Fatalf("list: %+v %v", list, err)
+	}
+	if _, err := a.Transfers(ctx, "sideways"); err == nil {
+		t.Fatal("bad direction accepted")
+	}
+
+	sent, err := a.RequestTransfer(ctx, " WBA3A5C50CF256651 ", "varna.example", " moved ")
+	if err != nil || sent.Status != "sent" || sent.PeerGarageName != "Varna Tuning" {
+		t.Fatalf("request: %+v %v", sent, err)
+	}
+	if got := f.transfers[len(f.transfers)-1]; !strings.Contains(got, `"source_server_url":"https://varna.example"`) || !strings.Contains(got, `"message":"moved"`) {
+		t.Fatalf("request body: %s", got)
+	}
+	// The service's reasons are shown, without its prefix, including
+	// those about the other garage's server.
+	if _, err := a.RequestTransfer(ctx, "WBA3A5C50CF256651", "closed.example", ""); err == nil || err.Error() != "that garage doesn't accept transfer requests" {
+		t.Fatalf("closed: %v", err)
+	}
+	if _, err := a.RequestTransfer(ctx, "WBA3A5C50CF256651", "down.example", ""); err == nil || err.Error() != "could not reach the other garage's server" {
+		t.Fatalf("down: %v", err)
+	}
+
+	if _, err := a.ApproveTransfer(ctx, "t9", TransferScope{}); err == nil {
+		t.Fatal("empty scope accepted")
+	}
+	if _, err := a.ApproveTransfer(ctx, "t9", TransferScope{Definitions: true}); err == nil {
+		t.Fatal("definitions without maps accepted")
+	}
+	approved, err := a.ApproveTransfer(ctx, "t9", TransferScope{Maps: true, Readings: true})
+	if err != nil || approved.Status != "approved" || approved.DecisionDelivered == nil || !*approved.DecisionDelivered {
+		t.Fatalf("approve: %+v %v", approved, err)
+	}
+	if got := f.transfers[len(f.transfers)-1]; got != `POST /vehicles/v1/transfers/t9/approve {"scope":{"profile":false,"maps":true,"definitions":false,"readings":true}}` {
+		t.Fatalf("approve call: %s", got)
+	}
+	if declined, err := a.DeclineTransfer(ctx, "t9"); err != nil || declined.Status != "declined" {
+		t.Fatalf("decline: %+v %v", declined, err)
+	}
+	v, err := a.SeedTransfer(ctx, "t1")
+	if err != nil || v.Label != "BMW 535i" || v.ECUFamily != "MEVD17.2.6" {
+		t.Fatalf("seed: %+v %v", v, err)
+	}
+	if got := f.transfers[len(f.transfers)-1]; got != `POST /vehicles/v1/vehicles/seed {"transfer_id":"t1"}` {
+		t.Fatalf("seed call: %s", got)
 	}
 }

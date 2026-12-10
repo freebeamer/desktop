@@ -1,0 +1,175 @@
+<section class="transfers" aria-label="Vehicle history transfers">
+  <header>
+    <span class="eyebrow">Garage</span>
+    <h1>Vehicle history transfers</h1>
+    <p>
+      When a car comes to you from another garage, ask its server for the car's history. Nothing is
+      sent until someone there approves it. Requests from other garages for your cars appear here
+      too.
+    </p>
+  </header>
+
+  @if (!store.signedIn()) {
+    <p class="empty">
+      Sign in to your garage in Garage settings to see and send transfer requests.
+    </p>
+  } @else {
+    <div class="toolbar">
+      <button type="button" (click)="store.refresh()" [disabled]="store.busy()">Refresh</button>
+      @if (store.busy()) {
+        <span class="hint">Working…</span>
+      }
+    </div>
+    @if (store.error()) {
+      <p class="error" role="alert">{{ store.error() }}</p>
+    }
+    @if (store.notice()) {
+      <p class="notice" role="status">{{ store.notice() }}</p>
+    }
+
+    @if (store.canRequest()) {
+      <form
+        class="request"
+        aria-label="Ask another garage"
+        (submit)="request($event, vin, server, note)"
+      >
+        <h2>Ask another garage for a car's history</h2>
+        <label
+          >VIN <input #vin required maxlength="17" placeholder="17 characters" autocomplete="off"
+        /></label>
+        <label
+          >Their garage server
+          <input #server required placeholder="shop.example.com" autocomplete="off"
+        /></label>
+        <label class="wide"
+          >Message
+          <textarea
+            #note
+            rows="2"
+            maxlength="2000"
+            placeholder="Optional: why you're asking"
+          ></textarea>
+        </label>
+        <button type="submit" [disabled]="store.busy()">Send request</button>
+      </form>
+    }
+
+    <h2>
+      Received
+      @if (store.pendingCount()) {
+        <span class="badge">{{ store.pendingCount() }} waiting</span>
+      }
+    </h2>
+    @if (store.received().length === 0) {
+      <p class="empty">No requests from other garages.</p>
+    }
+    <ul class="list" aria-label="Received requests">
+      @for (t of store.received(); track t.id) {
+        <li>
+          <div class="summary">
+            <strong>{{ t.vehicleLabel }}</strong>
+            <code>{{ t.vin }}</code>
+            <span
+              >From {{ t.requesterName || 'someone' }} at
+              {{ t.peerGarageName || t.peerServerUrl }}</span
+            >
+            <small
+              >{{ t.createdAt | date: 'medium' }} · {{ status(t) }}
+              @if (t.decisionDelivered === false) {
+                · not delivered yet
+              }
+            </small>
+            @if (t.message) {
+              <q>{{ t.message }}</q>
+            }
+          </div>
+          @if (t.status === 'pending' && store.canApprove()) {
+            <fieldset class="answer">
+              <legend>Send</legend>
+              <label
+                ><input
+                  type="checkbox"
+                  [checked]="scope(t.id).profile"
+                  (change)="toggle(t.id, 'profile', $any($event.target).checked)"
+                />
+                Profile</label
+              >
+              <label
+                ><input
+                  type="checkbox"
+                  [checked]="scope(t.id).maps"
+                  (change)="toggle(t.id, 'maps', $any($event.target).checked)"
+                />
+                Map iterations</label
+              >
+              <label
+                ><input
+                  type="checkbox"
+                  [checked]="scope(t.id).definitions"
+                  [disabled]="!scope(t.id).maps"
+                  (change)="toggle(t.id, 'definitions', $any($event.target).checked)"
+                />
+                Definition files</label
+              >
+              <label
+                ><input
+                  type="checkbox"
+                  [checked]="scope(t.id).readings"
+                  (change)="toggle(t.id, 'readings', $any($event.target).checked)"
+                />
+                Live readings</label
+              >
+              <div class="buttons">
+                <button
+                  type="button"
+                  class="primary"
+                  (click)="approve(t.id)"
+                  [disabled]="store.busy() || nothingChosen(t.id)"
+                >
+                  Approve
+                </button>
+                <button type="button" (click)="store.decline(t.id)" [disabled]="store.busy()">
+                  Decline
+                </button>
+              </div>
+            </fieldset>
+          }
+        </li>
+      }
+    </ul>
+
+    <h2>Sent</h2>
+    @if (store.sent().length === 0) {
+      <p class="empty">You haven't asked other garages for any history.</p>
+    }
+    <ul class="list" aria-label="Sent requests">
+      @for (t of store.sent(); track t.id) {
+        <li>
+          <div class="summary">
+            <strong>{{ t.status === 'seeded' && t.vehicleLabel ? t.vehicleLabel : t.vin }}</strong>
+            @if (t.status === 'seeded') {
+              <code>{{ t.vin }}</code>
+            }
+            <span>To {{ t.peerGarageName || t.peerServerUrl }}</span>
+            <small
+              >{{ t.createdAt | date: 'medium' }} · {{ status(t) }}
+              @if (t.status === 'approved' && !t.bundleExpired && t.bundleExpiresAt) {
+                · available until {{ t.bundleExpiresAt | date: 'mediumDate' }}
+              }
+            </small>
+          </div>
+          @if (t.status === 'approved' && !t.bundleExpired && store.canRequest()) {
+            <button
+              type="button"
+              class="primary"
+              (click)="store.seed(t.id)"
+              [disabled]="store.busy()"
+            >
+              Create vehicle
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  }
+</section>

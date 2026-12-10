@@ -7,8 +7,10 @@
     <button type="button" [attr.aria-pressed]="view() === 'editor'" (click)="view.set('editor')">Calibration editor</button>
     <button type="button" [attr.aria-pressed]="view() === 'live'" (click)="view.set('live')">Live data</button>
     <button type="button" [attr.aria-pressed]="view() === 'profiles'" (click)="view.set('profiles')">Vehicle profiles</button>
+    <button type="button" [attr.aria-pressed]="view() === 'transfers'" (click)="view.set('transfers')">Transfers</button>
   </nav>
   @if (view() === 'profiles') { <app-profile-panel /> }
+  @if (view() === 'transfers') { <app-transfers-view /> }
   @if (view() === 'live') { <app-live-view /> }
   <main class="workspace" [hidden]="view() !== 'editor'">
     <aside class="sidebar" aria-label="Calibration map browser">
