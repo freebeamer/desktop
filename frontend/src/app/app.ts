@@ -1,9 +1,17 @@
 import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, HostListener, OnInit, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  HostListener,
+  OnInit,
+  inject,
+  signal,
+} from '@angular/core';
 import { GaragePanel } from './garage/garage-panel';
 import { GarageStore } from './garage/garage-store';
 import { ProfilePanel } from './vehicle-profiles/profile-panel';
 import { LiveView } from './live-data/live-view';
+import { TransfersView } from './transfers/transfers-view';
 import { DiffPanel } from './changes/diff-panel';
 import { SaveReviewDialog } from './changes/save-review-dialog';
 import { DesktopGateway } from './core/desktop-gateway';
@@ -19,7 +27,20 @@ type BackendState = 'checking' | 'ready' | 'offline';
 
 @Component({
   selector: 'app-root',
-  imports: [GaragePanel, ProfilePanel, LiveView, NgTemplateOutlet, DecimalPipe, MapTree, DiffPanel, SaveReviewDialog, HelpDialog, GridPanel, TopToolbar],
+  imports: [
+    GaragePanel,
+    ProfilePanel,
+    LiveView,
+    TransfersView,
+    NgTemplateOutlet,
+    DecimalPipe,
+    MapTree,
+    DiffPanel,
+    SaveReviewDialog,
+    HelpDialog,
+    GridPanel,
+    TopToolbar,
+  ],
   styleUrl: './app.scss',
   templateUrl: './app.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -31,7 +52,7 @@ export class App implements OnInit {
   protected readonly tabs = inject(DocumentTabsStore);
   private readonly keyboard = inject(KeyboardCommandDispatcher);
 
-  protected readonly view = signal<'editor' | 'live' | 'profiles'>('editor');
+  protected readonly view = signal<'editor' | 'live' | 'profiles' | 'transfers'>('editor');
 
   protected readonly backendState = signal<BackendState>('checking');
   protected readonly backendLabel = signal('Connecting to Go engine');

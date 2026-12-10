@@ -10,6 +10,10 @@ export function ApplyCellOperation(arg1) {
   return window['go']['main']['App']['ApplyCellOperation'](arg1);
 }
 
+export function ApproveTransfer(arg1, arg2) {
+  return window['go']['main']['App']['ApproveTransfer'](arg1, arg2);
+}
+
 export function AssociateBindingProfile(arg1) {
   return window['go']['main']['App']['AssociateBindingProfile'](arg1);
 }
@@ -58,6 +62,10 @@ export function CreateLivePairingLink(arg1, arg2, arg3) {
   return window['go']['main']['App']['CreateLivePairingLink'](arg1, arg2, arg3);
 }
 
+export function DeclineTransfer(arg1) {
+  return window['go']['main']['App']['DeclineTransfer'](arg1);
+}
+
 export function DisconnectLive() {
   return window['go']['main']['App']['DisconnectLive']();
 }
@@ -98,6 +106,10 @@ export function ListMaps(arg1) {
   return window['go']['main']['App']['ListMaps'](arg1);
 }
 
+export function ListTransfers(arg1) {
+  return window['go']['main']['App']['ListTransfers'](arg1);
+}
+
 export function ListVehicles(arg1) {
   return window['go']['main']['App']['ListVehicles'](arg1);
 }
@@ -118,6 +130,10 @@ export function Redo() {
   return window['go']['main']['App']['Redo']();
 }
 
+export function RequestTransfer(arg1, arg2, arg3) {
+  return window['go']['main']['App']['RequestTransfer'](arg1, arg2, arg3);
+}
+
 export function RestoreAccount() {
   return window['go']['main']['App']['RestoreAccount']();
 }
@@ -132,6 +148,10 @@ export function SaveAs(arg1) {
 
 export function SaveBindingProfile(arg1) {
   return window['go']['main']['App']['SaveBindingProfile'](arg1);
+}
+
+export function SeedTransfer(arg1) {
+  return window['go']['main']['App']['SeedTransfer'](arg1);
 }
 
 export function SelectVehicle(arg1) {

@@ -8,6 +8,8 @@ export function AccountStatus():Promise<desktop.AccountStatus>;
 
 export function ApplyCellOperation(arg1:types.CellOperationRequest):Promise<types.BatchEditOutcome>;
 
+export function ApproveTransfer(arg1:string,arg2:desktop.TransferScope):Promise<desktop.TransferSummary>;
+
 export function AssociateBindingProfile(arg1:types.BindingRequest):Promise<types.BindingContext>;
 
 export function BindingUnitConversion(arg1:string,arg2:string,arg3:string):Promise<types.BindingConversion>;
@@ -32,6 +34,8 @@ export function CreateAccountPairingLink(arg1:string):Promise<types.LivePairingL
 
 export function CreateLivePairingLink(arg1:string,arg2:string,arg3:string):Promise<types.LivePairingLink>;
 
+export function DeclineTransfer(arg1:string):Promise<desktop.TransferSummary>;
+
 export function DisconnectLive():Promise<void>;
 
 export function GetBindingContext(arg1:types.BindingRequest):Promise<types.BindingContext>;
@@ -52,6 +56,8 @@ export function ListLiveClients(arg1:string,arg2:string):Promise<Array<types.Liv
 
 export function ListMaps(arg1:types.MapFilter):Promise<types.MapPage>;
 
+export function ListTransfers(arg1:string):Promise<Array<desktop.TransferSummary>>;
+
 export function ListVehicles(arg1:string):Promise<Array<desktop.VehicleSummary>>;
 
 export function LiveConnectionStatus():Promise<types.LiveConnectionStatus>;
@@ -62,6 +68,8 @@ export function RecentWorkspaces():Promise<Array<types.RecentEntry>>;
 
 export function Redo():Promise<types.EditOutcome>;
 
+export function RequestTransfer(arg1:string,arg2:string,arg3:string):Promise<desktop.TransferSummary>;
+
 export function RestoreAccount():Promise<desktop.AccountStatus>;
 
 export function RestoreGarage():Promise<types.GarageSettings>;
@@ -69,6 +77,8 @@ export function RestoreGarage():Promise<types.GarageSettings>;
 export function SaveAs(arg1:string):Promise<types.SaveOutcome>;
 
 export function SaveBindingProfile(arg1:types.BindingRequest):Promise<types.BindingContext>;
+
+export function SeedTransfer(arg1:string):Promise<desktop.VehicleSummary>;
 
 export function SelectVehicle(arg1:string):Promise<desktop.AccountStatus>;
 

@@ -31,6 +31,15 @@ token from accounts, renewed automatically.
   the verified BIN and the workspace's definition file as that vehicle's next
   map iteration, with optional notes. The local file is saved even if storing
   the iteration fails.
+- **Transfers:** the Transfers view lists other garages' requests for your
+  cars' history and the requests you sent.
+  - With `vehicles.transfer.approve`, approve a request and choose what to
+    send (profile, map iterations, definition files, live readings), or
+    decline it.
+  - With `vehicles.transfer`, ask another garage's server for a car's
+    history by VIN. Once they approve, create the vehicle from it.
+  - Your garage server must have history transfers turned on (see the
+    vehicles README).
 - **Admin token:** connecting to a relay with its admin token is still
   available under the sign-in form.
 
