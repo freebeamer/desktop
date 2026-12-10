@@ -29,6 +29,10 @@ const relayRequestTimeout = 5 * time.Second
 // LiveData's reconnect loop.
 var errInvalidAdminToken = errors.New("relay: invalid admin token")
 
+// errRelayForbidden is a 403: a valid account token for another garage,
+// or one without the right the route needs.
+var errRelayForbidden = errors.New("relay: your account may not use this relay")
+
 // relayBaseURL parses and validates relayURL as an absolute http(s) URL,
 // trimming any trailing slash so path joins below are unambiguous.
 func relayBaseURL(relayURL string) (*url.URL, error) {
@@ -63,6 +67,9 @@ func doAdminGET(ctx context.Context, relayURL, adminToken, path string, out any)
 	if resp.StatusCode == http.StatusUnauthorized {
 		return errInvalidAdminToken
 	}
+	if resp.StatusCode == http.StatusForbidden {
+		return errRelayForbidden
+	}
 	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("relay: unexpected status %d from %s", resp.StatusCode, path)
 	}
@@ -96,6 +103,9 @@ func doAdminPOST(ctx context.Context, relayURL, adminToken, path string, in, out
 	defer resp.Body.Close()
 	if resp.StatusCode == http.StatusUnauthorized {
 		return errInvalidAdminToken
+	}
+	if resp.StatusCode == http.StatusForbidden {
+		return errRelayForbidden
 	}
 	if resp.StatusCode != http.StatusCreated && resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("relay: unexpected status %d from %s", resp.StatusCode, path)
@@ -184,6 +194,9 @@ func dialLive(ctx context.Context, relayURL, adminToken, clientID string) (*webs
 	if err != nil {
 		if resp != nil && resp.StatusCode == http.StatusUnauthorized {
 			return nil, errInvalidAdminToken
+		}
+		if resp != nil && resp.StatusCode == http.StatusForbidden {
+			return nil, errRelayForbidden
 		}
 		return nil, err
 	}

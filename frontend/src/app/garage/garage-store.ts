@@ -1,6 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { ConfigureGarage, RestoreGarage } from '../../../wailsjs/go/main/App';
 import { LiveStore } from '../live-data/live-store';
+import { AccountStore } from '../account/account-store';
 
 @Injectable({ providedIn: 'root' })
 export class GarageGateway {
@@ -15,6 +16,7 @@ export class GarageGateway {
 @Injectable({ providedIn: 'root' })
 export class GarageStore {
   readonly live = inject(LiveStore);
+  readonly account = inject(AccountStore);
   private readonly gateway = inject(GarageGateway);
   readonly url = signal('');
   readonly configured = signal(false);
@@ -27,7 +29,41 @@ export class GarageStore {
     if (this.initialized) return;
     this.initialized = true;
     this.live.initialize();
-    await this.connect(() => this.gateway.restore());
+    // A saved sign-in connects the live view itself (with the account's
+    // token) when its garage server has a relay.
+    let viaAccount = false;
+    await this.connect(async () => {
+      const status = await this.account.restore().catch(() => null);
+      if (status?.signedIn && status.hasRelay) {
+        viaAccount = true;
+        return { url: status.server, configured: true };
+      }
+      return this.gateway.restore();
+    });
+    if (viaAccount) this.open.set(false);
+  }
+
+  async signIn(server: string, username: string, password: string, garageId = ''): Promise<void> {
+    let signedIn = false;
+    await this.connect(async () => {
+      signedIn = await this.account.signIn(server, username, password, garageId);
+      const status = this.account.status();
+      return { url: status?.server ?? '', configured: signedIn && (status?.hasRelay ?? false) };
+    });
+    // Stay open after signing in until a vehicle is picked.
+    this.open.set(!signedIn || !this.account.vehicle());
+  }
+
+  async chooseGarage(garageId: string): Promise<void> {
+    const pending = this.account.pendingChoice();
+    if (pending) await this.signIn(pending.server, pending.username, pending.password, garageId);
+  }
+
+  async signOut(): Promise<void> {
+    await this.live.changeConnection(() => this.account.signOut());
+    this.url.set('');
+    this.configured.set(false);
+    this.open.set(true);
   }
 
   async configure(url: string, token: string): Promise<void> {

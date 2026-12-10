@@ -42,6 +42,23 @@
             <p class="save-review__note">No cells have been changed. Saving will write a verified copy with no calibration changes.</p>
           }
 
+          @if (store.vehicle(); as vehicle) {
+            <div class="save-review__iteration">
+              <p class="save-review__note">
+                Also stored as the next map iteration of <strong>{{ vehicle.label }}</strong>, with this definition file.
+              </p>
+              <label
+                >Notes for this iteration<textarea
+                  rows="2"
+                  maxlength="10000"
+                  placeholder="e.g. Stage 1, +0.3 bar boost"
+                  [value]="store.notes()"
+                  (input)="store.notes.set($any($event.target).value)"
+                ></textarea>
+              </label>
+            </div>
+          }
+
           <footer class="save-review__actions">
             <button class="button" type="button" (click)="close()">Cancel</button>
             <button class="button button--primary" type="button" [disabled]="blocked()" (click)="save()">Choose destination &amp; save</button>
@@ -61,6 +78,19 @@
               <div><dt>SHA-256</dt><dd class="mono" [title]="outcome.sha256">{{ outcome.sha256.slice(0, 24) }}…</dd></div>
               <div><dt>Provider</dt><dd>{{ outcome.provider }}</dd></div>
             </dl>
+            @if (store.iteration(); as iteration) {
+              <p class="save-review__note" role="status">
+                Stored as iteration {{ iteration.number }} ({{ iteration.kind }}) of {{ store.vehicle()?.label }}. {{ iteration.checksumSummary }}.
+              </p>
+              @for (warning of iteration.warnings; track warning) {
+                <p class="save-review__warning" role="alert">{{ warning }}</p>
+              }
+            }
+            @if (store.iterationError()) {
+              <p class="save-review__warning" role="alert">
+                Saved on this computer, but not stored to the vehicle: {{ store.iterationError() }}
+              </p>
+            }
             <footer class="save-review__actions">
               <button class="button" type="button" (click)="close()">Close</button>
               <button class="button button--primary" type="button" (click)="openSavedCopy()">Open saved copy</button>

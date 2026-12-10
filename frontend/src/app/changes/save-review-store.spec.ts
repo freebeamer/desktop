@@ -1,6 +1,8 @@
+import { vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { DesktopGateway } from '../core/desktop-gateway';
 import { SaveReviewStore } from './save-review-store';
+import { AccountGateway, AccountStore } from '../account/account-store';
 import type { types } from '../../../wailsjs/go/models';
 
 class FakeGateway implements DesktopGateway {
@@ -96,5 +98,62 @@ describe('SaveReviewStore', () => {
     await store.confirmSave();
     expect(store.phase()).toBe('error');
     expect(store.errorMessage()).toContain('refusing to save');
+  });
+
+  describe('with a selected vehicle', () => {
+    const car = { id: 'v1', label: 'BMW 535i' };
+    let accounts: { chooseAndSaveAsIteration: ReturnType<typeof vi.fn> };
+
+    beforeEach(() => {
+      TestBed.resetTestingModule();
+      gateway = new FakeGateway();
+      accounts = { chooseAndSaveAsIteration: vi.fn() };
+      TestBed.configureTestingModule({
+        providers: [
+          { provide: DesktopGateway, useValue: gateway },
+          { provide: AccountGateway, useValue: accounts },
+        ],
+      });
+      store = TestBed.inject(SaveReviewStore);
+      const account = TestBed.inject(AccountStore);
+      account.status.set({ signedIn: true, rights: ['maps.upload'] } as never);
+      account.vehicle.set(car as never);
+    });
+
+    it('saves locally and stores the iteration with its notes', async () => {
+      accounts.chooseAndSaveAsIteration.mockResolvedValue({
+        save: gateway.saveResult,
+        iteration: { number: 3, kind: 'tune', checksumSummary: '11 of 11 checksum regions valid', warnings: [] },
+      });
+      await store.open();
+      expect(store.vehicle()).toEqual(car);
+      store.notes.set('stage 1');
+      await store.confirmSave();
+      expect(accounts.chooseAndSaveAsIteration).toHaveBeenCalledWith('stage 1');
+      expect(store.phase()).toBe('done');
+      expect(store.outcome()?.path).toBe('/tmp/out.bin');
+      expect(store.iteration()?.number).toBe(3);
+      expect(store.notes()).toBe('');
+    });
+
+    it('keeps the local save when storing the iteration fails', async () => {
+      accounts.chooseAndSaveAsIteration.mockResolvedValue({ save: gateway.saveResult, iterationError: 'could not save the iteration' });
+      await store.open();
+      store.notes.set('stage 1');
+      await store.confirmSave();
+      expect(store.phase()).toBe('done');
+      expect(store.outcome()?.path).toBe('/tmp/out.bin');
+      expect(store.iterationError()).toBe('could not save the iteration');
+      expect(store.notes()).toBe('stage 1');
+    });
+
+    it('saves only locally when the role may not upload maps', async () => {
+      TestBed.inject(AccountStore).status.set({ signedIn: true, rights: ['maps.read'] } as never);
+      expect(store.vehicle()).toBeNull();
+      await store.open();
+      await store.confirmSave();
+      expect(accounts.chooseAndSaveAsIteration).not.toHaveBeenCalled();
+      expect(store.outcome()?.path).toBe('/tmp/out.bin');
+    });
   });
 });
