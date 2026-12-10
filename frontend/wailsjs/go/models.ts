@@ -92,6 +92,90 @@ export namespace desktop {
 		    return a;
 		}
 	}
+	export class TransferScope {
+	    profile: boolean;
+	    maps: boolean;
+	    definitions: boolean;
+	    readings: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new TransferScope(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.profile = source["profile"];
+	        this.maps = source["maps"];
+	        this.definitions = source["definitions"];
+	        this.readings = source["readings"];
+	    }
+	}
+	export class TransferSummary {
+	    id: string;
+	    direction: string;
+	    peerServerUrl: string;
+	    peerGarageName: string;
+	    vin: string;
+	    message: string;
+	    requesterName: string;
+	    status: string;
+	    vehicleId: string;
+	    vehicleLabel: string;
+	    scope?: TransferScope;
+	    // Go type: time
+	    bundleExpiresAt?: any;
+	    bundleExpired: boolean;
+	    // Go type: time
+	    createdAt: any;
+	    // Go type: time
+	    decidedAt?: any;
+	    decisionDelivered?: boolean;
+	    // Go type: time
+	    seededAt?: any;
+	
+	    static createFrom(source: any = {}) {
+	        return new TransferSummary(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.direction = source["direction"];
+	        this.peerServerUrl = source["peerServerUrl"];
+	        this.peerGarageName = source["peerGarageName"];
+	        this.vin = source["vin"];
+	        this.message = source["message"];
+	        this.requesterName = source["requesterName"];
+	        this.status = source["status"];
+	        this.vehicleId = source["vehicleId"];
+	        this.vehicleLabel = source["vehicleLabel"];
+	        this.scope = this.convertValues(source["scope"], TransferScope);
+	        this.bundleExpiresAt = this.convertValues(source["bundleExpiresAt"], null);
+	        this.bundleExpired = source["bundleExpired"];
+	        this.createdAt = this.convertValues(source["createdAt"], null);
+	        this.decidedAt = this.convertValues(source["decidedAt"], null);
+	        this.decisionDelivered = source["decisionDelivered"];
+	        this.seededAt = this.convertValues(source["seededAt"], null);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
 	export class VehicleSummary {
 	    id: string;
 	    label: string;

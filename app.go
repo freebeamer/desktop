@@ -77,6 +77,27 @@ func (a *App) SelectedVehicle() (*desktop.VehicleSummary, error) {
 	return a.account.SelectedVehicle(a.ctx)
 }
 
+// ListTransfers lists received ("in") or sent ("out") history transfers.
+func (a *App) ListTransfers(direction string) ([]desktop.TransferSummary, error) {
+	return a.account.Transfers(a.ctx, direction)
+}
+
+func (a *App) RequestTransfer(vin, server, message string) (desktop.TransferSummary, error) {
+	return a.account.RequestTransfer(a.ctx, vin, server, message)
+}
+
+func (a *App) ApproveTransfer(id string, scope desktop.TransferScope) (desktop.TransferSummary, error) {
+	return a.account.ApproveTransfer(a.ctx, id, scope)
+}
+
+func (a *App) DeclineTransfer(id string) (desktop.TransferSummary, error) {
+	return a.account.DeclineTransfer(a.ctx, id)
+}
+
+func (a *App) SeedTransfer(id string) (desktop.VehicleSummary, error) {
+	return a.account.SeedTransfer(a.ctx, id)
+}
+
 // SaveIterationOutcome is a local Save As and, when a vehicle is
 // selected, the map iteration stored from it. The local save stands even
 // if storing the iteration fails.
